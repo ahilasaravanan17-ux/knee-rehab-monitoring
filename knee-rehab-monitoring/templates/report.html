@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block side %}<h3>Session report</h3><a class="item" href="{{ back }}">← Back</a><button class="item" onclick="window.print()">🖨 Print / Save as PDF</button>{% endblock %}
+{% block main %}
+<div class="card"><h2>{{ s.ename }} <small>· {{ s.pname }} · {{ s.ts }}</small></h2>
+<table><tr><td>Repetitions</td><td>{{ s.reps }} ({{ s.good_reps }} correct)</td></tr>
+<tr><td>Knee movement quality score</td><td>{{ acc }}% {{ '✅' if acc>=80 else '⚠️' }}</td></tr>
+<tr><td>Angle range</td><td>{{ s.min_angle|int }}°–{{ s.max_angle|int }}°</td></tr><tr><td>Duration</td><td>{{ s.duration|int }} s</td></tr>
+<tr><td>Detected movement errors</td><td>{% if errs is none %}Not recorded for this session{% elif errs %}{% for k,v in errs.items() %}{{ k }} × {{ v }}<br>{% endfor %}{% else %}None detected{% endif %}</td></tr></table></div>
+<div class="card"><h3>Heart rate (camera rPPG estimate)</h3>
+{% if h %}<table><tr><th></th><th>Heart rate</th><th>Measured at</th><th>Signal quality</th></tr>
+<tr><td>Pre-exercise</td><td>{{ (h.pre_bpm|round|int ~ ' BPM') if h.pre_bpm else 'Not measured' }}</td><td>{{ h.pre_ts or '—' }}</td><td>{% if h.pre_quality is not none %}{{ ql(h.pre_quality) }} ({{ '%.2f'|format(h.pre_quality) }}){% else %}—{% endif %}</td></tr>
+<tr><td>Post-exercise</td><td>{{ (h.post_bpm|round|int ~ ' BPM') if h.post_bpm else 'Not measured' }}</td><td>{{ h.post_ts or '—' }}</td><td>{% if h.post_quality is not none %}{{ ql(h.post_quality) }} ({{ '%.2f'|format(h.post_quality) }}){% else %}—{% endif %}</td></tr>
+<tr><td>Change</td><td>{{ ('%+d BPM'|format(h.hr_diff|round|int)) if h.hr_diff is not none else '—' }}</td><td colspan="2">{% if h.elapsed_s is not none %}Post measurement started {{ h.elapsed_s|int }} s after exercise completion{% endif %}</td></tr>
+<tr><td>Session completion</td><td colspan="3">{{ h.completion or '—' }}{% if h.reviewed_at %} · screening hold reviewed by physiotherapist {{ h.reviewed_at }}{% endif %}</td></tr></table>
+
+{% else %}<p>No heart rate data for this session.</p>{% endif %}
+{% if tries %}<h4>Measurement attempts</h4><table><tr><th>Time</th><th>Stage</th><th>Result</th><th>Details</th></tr>{% for a in tries %}<tr><td>{{ a.ts[11:19] }}</td><td>{{ a.stage }}</td><td>{{ (a.bpm|round|int ~ ' BPM') if a.bpm else a.status }}</td><td><small>{{ a.text }}{% if a.det %}<br>{{ a.det }}{% endif %}</small></td></tr>{% endfor %}</table>{% endif %}
+<small>Research prototype: camera-derived estimates are not a medical measurement and not a diagnosis.</small></div>{% endblock %}

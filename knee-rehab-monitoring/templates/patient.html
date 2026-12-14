@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block userinfo %}<b>{{ user.name }}</b><br><small>ID {{ user.id }} · Age {{ user.age }} · {{ user.condition }}{% if user.height_cm %} · {{ user.height_cm|int }} cm{% endif %}</small>{% endblock %}
+{% block side %}<h3>My Exercises</h3>
+{% for e in exercises %}<button class="item" data-id="{{ e.id }}" data-name="{{ e.name }}" data-reps="{{ e.reps }}" data-start="{{ e.start_angle|int }}"
+ data-metric="{{ e.metric }}" data-posture="{{ e.posture }}" data-target="{{ e.target_angle }}" data-tip="{{ e.tip }}">{{ e.name }}<br><small>{{ e.reps }} reps · {% if e.kind=='hold' %}hold {{ e.target_angle|int }} s{% else %}target {{ e.target_angle|int }}°{% endif %} {{ e.notes }}</small></button>
+{% else %}<p>No exercises assigned yet.</p>{% endfor %}
+<div class="demo"><h3>Exercise Demo</h3>
+<svg id="demo" viewBox="0 0 240 245"></svg><div class="phase" id="demoPhase">Select an exercise</div>
+<div class="btns"><button class="p" onclick="Demo.play()">▶ Play</button><button class="p" onclick="Demo.pause()">⏸ Pause</button><button class="p" onclick="Demo.replay()">↺ Replay</button></div>
+<div class="tgt" id="demoTarget">Target angle: –</div><b id="demoName"></b><ol id="steps"></ol></div>{% endblock %}
+{% block main %}
+<div class="card"><h2 id="title">Select an exercise</h2><p id="tip"></p></div>
+<div class="card"><h3>Camera Setup &amp; Calibration</h3>
+<div class="hrow"><label>Your height (cm)</label><input id="hin" type="number" min="100" max="230" value="{{ user.height_cm|int if user.height_cm else '' }}"><button class="p" id="hsave">Save height</button><span id="hmsg"></span></div>
+<div class="setup" id="setup"><svg viewBox="0 0 340 230"><line x1="10" y1="190" x2="330" y2="190" stroke="#64748b" stroke-width="3"/>
+<circle cx="60" cy="40" r="14" fill="#0f4c81"/><path d="M60 54V112M60 112L48 190M60 112L72 190M60 70L40 105M60 70L80 105" stroke="#0f4c81" stroke-width="7" fill="none" stroke-linecap="round"/>
+<circle cx="62" cy="148" r="7" fill="#ef4444"/><text x="78" y="152" font-size="12" fill="#ef4444">knee level</text>
+<path d="M255 190L270 150L285 190M270 150V190" stroke="#475569" stroke-width="3" fill="none"/><rect x="255" y="132" width="32" height="20" rx="4" fill="#1e293b"/><circle cx="254" cy="142" r="5" fill="#38bdf8"/>
+<path d="M250 142L90 100M250 142L90 190" stroke="#38bdf8" stroke-dasharray="4 4" fill="none"/>
+<line x1="62" y1="208" x2="268" y2="208" stroke="#0f4c81" stroke-width="2"/><text id="svgDist" x="165" y="224" font-size="14" text-anchor="middle" font-weight="700">distance</text>
+<text id="svgH" x="296" y="170" font-size="12">cam height</text><text x="262" y="122" font-size="12">level tilt 0°</text></svg>
+<div><ul><li id="g1">Save your height to get personalised guidance.</li><li id="g2"></li><li id="g3"></li><li id="g4"></li></ul>
+<ul class="chk" id="chk"><li data-k="keypoints">Hip, knee &amp; ankle detected</li><li data-k="framing">Full body / leg in frame</li><li data-k="distance">Distance from camera</li><li data-k="height">Camera height</li><li data-k="angle">Camera angle / tilt</li><li data-k="posture">Standing / sitting position</li></ul>
+<small>Height is only a starting reference; the live check decides if your view is suitable.</small></div></div></div>
+<div class="grid"><div class="card"><div class="video"><video id="cam" autoplay playsinline muted></video><canvas id="ov"></canvas><div class="notice" id="notice">Select an exercise and save your height</div></div><br>
+<button class="p" id="start" disabled>Start Exercise</button> <button class="p r" id="stop" disabled>Finish &amp; Save</button></div>
+<div><div class="card"><div class="lbl">Joint angle</div><div class="stat" id="ang">--°</div>
+<div class="lbl">Reps (good / total) of <span id="goal">-</span></div><div class="stat" id="reps">0 / 0</div>
+<div class="fb" id="fb">Waiting…</div></div><div class="card hr" id="hrcard"><div class="hr-head"><h3>Heart Rate Monitoring</h3>
+<svg class="heart" viewBox="0 0 24 24" width="30" height="30"><path fill="#dc2626" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div>
+<div class="hr-big"><span id="hrBig">--</span> <small>BPM</small></div>
+<div class="sub"><span class="dot" id="hrDot"></span><span id="hrStatus">Select an exercise to begin</span></div>
+<div class="sub">Webcam: <b id="hrCam">–</b> · Signal quality: <b id="hrSig">–</b></div><div class="sub" id="hrRange"></div>
+<div class="hr-prev" id="hrPrev" hidden><video id="hrVid" autoplay muted playsinline></video><div class="bar"><i id="hrBar"></i></div><div class="sub" id="hrCount"></div><button class="p r" id="hrCancel" style="width:100%">Cancel</button></div>
+<div class="hr-sec"><div class="lbl">Pre-Exercise Heart Rate</div><div class="v" id="preVal">– BPM</div><div class="sub" id="preSt">Not measured</div><button class="p" id="preBtn" disabled>Measure HR</button></div>
+<div class="hr-sec"><div class="lbl">Post-Exercise Heart Rate</div><div class="v" id="postVal">– BPM</div><div class="sub" id="postSt">Available after you finish an exercise</div><button class="p" id="postBtn" disabled>Measure HR</button></div>
+<div class="fb" id="hrMsg" style="display:none"></div><div class="sub" id="hrDiag"></div>
+<table id="hrCmp" hidden><tr><th>Parameter</th><th>Result</th></tr><tr><td>Pre-Exercise HR</td><td id="cPre"></td></tr><tr><td>Post-Exercise HR</td><td id="cPost"></td></tr><tr><td>Heart Rate Change</td><td id="cDiff"></td></tr><tr><td>Time after exercise</td><td id="cEl"></td></tr></table>
+<a id="hrRep" href="#" target="_blank" hidden class="sub">View session report</a>
+<div class="sub" style="margin-top:8px">Research prototype: camera estimate, not a medical device or diagnosis.</div></div></div></div>{% endblock %}
+{% block scripts %}<script>window.HEIGHT={{ user.height_cm|tojson }};</script>
+<script src="{{ url_for('static', filename='demo.js') }}"></script><script src="{{ url_for('static', filename='patient.js') }}"></script><script src="{{ url_for('static', filename='hr_roi.js') }}"></script><script src="{{ url_for('static', filename='hr.js') }}"></script>{% endblock %}

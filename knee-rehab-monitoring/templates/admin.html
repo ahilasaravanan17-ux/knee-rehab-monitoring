@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block side %}<h3>Patients</h3>
+{% for p in patients %}<a class="item {{ 'active' if sel and sel.id==p.id }}" href="/admin?pid={{ p.id }}">{{ p.name }}<br><small>{{ p.condition }}</small></a>{% endfor %}
+<h3 style="margin-top:20px">Add patient</h3>
+<form method="post" action="/admin/add_patient"><input name="name" placeholder="Name" required><input name="username" placeholder="Username" required>
+<input name="password" placeholder="Password" required><input name="age" type="number" placeholder="Age"><input name="condition" placeholder="Condition">
+<button class="p">Add</button></form>{% endblock %}
+{% block main %}{% if sel %}
+<div class="card"><h2>{{ sel.name }} <small>· Age {{ sel.age }} · {{ sel.condition }} · Height {{ (sel.height_cm|int ~ ' cm') if sel.height_cm else 'not registered' }}{% if sel.calib_ts %} · Camera calibrated {{ sel.calib_ts }} (≈{{ '%.1f'|format(sel.calib_distance_m) }} m){% endif %}</small></h2></div>
+<div class="grid"><div class="card"><h3>Allocated exercises</h3><table>
+{% for a in assigned %}<tr><td>{{ a.name }}</td><td>{{ a.reps }} reps</td><td>{{ a.notes }}</td><td><a href="/admin/unassign/{{ a.id }}/{{ sel.id }}">remove</a></td></tr>{% endfor %}</table></div>
+<div class="card"><h3>Assign exercise</h3><form method="post" action="/admin/assign"><input type="hidden" name="patient_id" value="{{ sel.id }}">
+<select name="exercise_id">{% for e in exercises %}<option value="{{ e.id }}">{{ e.name }}</option>{% endfor %}</select>
+<input name="reps" type="number" value="10" min="1"><input name="notes" placeholder="Notes for patient"><button class="p">Assign</button></form></div></div>
+<div class="card"><h3>Heart rate screening (camera rPPG)</h3>
+{% for h in holds %}<div class="fb bad">⚠ Pre-exercise HR {{ h.pre_bpm|round|int }} BPM ({{ h.pre_ts }}) is outside the configured range — exercise on hold.
+<form method="post" action="/admin/hr_review/{{ h.id }}" style="display:inline"><button class="p">Mark reviewed – allow exercise</button></form></div>{% endfor %}
+<form method="post" action="/admin/hr_range" class="hrow"><input type="hidden" name="patient_id" value="{{ sel.id }}"><label>Screening range (BPM)</label>
+<input name="hr_min" type="number" placeholder="min" value="{{ sel.hr_min|int if sel.hr_min is not none else '' }}"><input name="hr_max" type="number" placeholder="max" value="{{ sel.hr_max|int if sel.hr_max is not none else '' }}"><button class="p">Save range</button></form>
+<small>Set by the physiotherapist per patient. Empty = no range screening. Camera-derived estimates are research-grade, not diagnostic.</small></div>
+<div class="card"><h3>Activity &amp; form accuracy</h3><table><tr><th>Date</th><th>Exercise</th><th>Reps</th><th>Correct</th><th>Accuracy</th><th>Angle range</th><th>Verdict</th><th>Pre HR</th><th>Post HR</th><th>Δ HR</th><th>Report</th></tr>
+{% for s in sessions %}{% set acc = (100*s.good_reps/s.reps)|int if s.reps else 0 %}
+<tr><td>{{ s.ts }}</td><td>{{ s.ename }}</td><td>{{ s.reps }}</td><td>{{ s.good_reps }}</td><td>{{ acc }}%</td><td>{{ s.min_angle|int }}°–{{ s.max_angle|int }}°</td>
+<td>{{ '✅ Correct' if acc>=80 else '⚠️ Needs correction' }}</td>{% set h = hrmap.get(s.id) %}<td>{{ (h.pre_bpm|round|int ~ ' BPM') if h and h.pre_bpm else '—' }}</td><td>{{ (h.post_bpm|round|int ~ ' BPM') if h and h.post_bpm else '—' }}</td><td>{{ ('%+d'|format(h.hr_diff|round|int)) if h and h.hr_diff is not none else '—' }}</td><td><a href="/report/{{ s.id }}">View</a></td></tr>{% else %}<tr><td colspan="11">No sessions yet.</td></tr>{% endfor %}</table></div>
+{% if sessions %}<div class="card"><h3>Latest session angle curve</h3><canvas id="ch" height="90"></canvas></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>const s={{ sessions[0].series|safe }};new Chart(document.getElementById('ch'),{type:'line',data:{labels:s.map(x=>x[0]),
+datasets:[{label:'Joint angle (°)',data:s.map(x=>x[1]),borderColor:'#0f4c81',pointRadius:0,tension:.3}]},options:{scales:{x:{title:{display:true,text:'seconds'}}}}});</script>{% endif %}
+{% else %}<div class="card">No patients yet. Add one from the sidebar.</div>{% endif %}{% endblock %}

@@ -1,0 +1,8 @@
+<!doctype html><html><head><meta charset="utf-8"><title>kNEE Rehab Monitor</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head><body>
+<div class="top"><b>🦵 kNEE Rehab Monitor</b>
+ <div class="user"><div>{% block userinfo %}{{ session.name }}<br><small>{{ session.role|title }}</small>{% endblock %}</div>
+ <a href="/logout">Logout</a></div></div>
+<div class="layout"><div class="side">{% block side %}{% endblock %}</div>
+<div class="main">{% block main %}{% endblock %}</div></div>
+{% block scripts %}{% endblock %}</body></html>

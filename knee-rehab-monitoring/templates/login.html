@@ -1,0 +1,8 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Login</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head><body>
+<div class="login card"><h2>🦵 kNEE Rehab Monitor</h2>
+<form method="post"><input name="username" placeholder="Username" required>
+<input name="password" type="password" placeholder="Password" required><br><br>
+<button class="p" style="width:100%">Login</button></form>
+{% if err %}<p class="err">{{ err }}</p>{% endif %}
+<small>Demo: patient / patient123 &nbsp;|&nbsp; doctor / doctor123</small></div></body></html>
